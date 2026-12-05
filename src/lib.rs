@@ -36,7 +36,6 @@ use std::{
 };
 
 /// Hierarchical runtime dependency container
-#[repr(transparent)] //TODO: Check if using an explicit layout is necessary.
 pub struct Waypoint<'a, R: ?Sized>(Waypoint_<'a, R>);
 
 mod sealed {
@@ -307,13 +306,11 @@ where
 {
 }
 
-#[repr(C)]
 enum Waypoint_<'a, R: ?Sized> {
     Inline(Inline<'a, R>),
     Lifted(Arc<Mutex<Lifted>>),
 }
 
-#[repr(C)]
 struct Inline<'a, R: ?Sized> {
     next: InlineNext<'a>,
     tag: TypeId,
@@ -590,6 +587,13 @@ impl<R: ?Sized> Waypoint<'_, R> {
                 result.unwrap_or_else(|panic| resume_unwind(panic))
             }
         }
+    }
+}
+
+impl<'a, R: Repository> Waypoint<'a, R> {
+    /// Unsizing cast.
+    pub fn as_dyn_mut(&mut self) -> &mut Waypoint<'a, dyn Repository> {
+        unsafe { &mut *(self as *mut Self).cast() }
     }
 }
 
